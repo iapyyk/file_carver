@@ -16,20 +16,11 @@ def find_jpg_start(image):
 
 def find_jpg_end(image, start_point):
     jpeg_end = b'\xff\xd9'
-    end_pos = image.find(jpeg_end, start_point)
-    if end_pos != -1:
+    end_point = image.find(jpeg_end, start_point)
+    if end_point != -1:
         # include the marker
-        return end_pos + 2  
+        return end_point + 2  
     return None
-
-def find_complete_jpgs(image, image_name, start_points):
-    complete_jpgs = []
-    for point in start_points:
-        end_point = find_jpg_end(image, point)
-        if end_point:
-            jpg = image[point:end_point]
-            complete_jpgs.append((image_name, point, jpg))
-    return complete_jpgs
 
 def find_incomplete_jpgs(image, image_name, jpg_start_points):
     incomplete_jpgs = []
@@ -64,13 +55,6 @@ def extract_hidden_parts(file1_path, file2_path, output_path):
     print(f"Found {len(jpg_start_points1)} jpg start markers in image 1")
     print(f"Found {len(jpg_start_points2)} jpg start markers in image 2")
     
-    # Extract complete jpgs 
-    complete_jpgs1 = find_complete_jpgs(data1, 'image1', jpg_start_points1)
-    complete_jpgs2 = find_complete_jpgs(data2, 'image2', jpg_start_points2)
-    complete_jpgs = complete_jpgs1 + complete_jpgs2
-
-    print(f"Found {len(complete_jpgs)} complete jpgs")
-    
     # Look for incomplete jpgs (split between files)
     incomplete_jpgs = find_incomplete_jpgs(data1, 'image1', jpg_start_points1)
     incomplete_jpgs = find_incomplete_jpgs(data2, 'image2', jpg_start_points2)
@@ -103,31 +87,9 @@ def extract_hidden_parts(file1_path, file2_path, output_path):
                 
         except Exception as e:
             print(f"Error saving image {i+1}: {e}")
-    
-    # Also save the complete jpgs found
-    for i, (source, point, jpg_data) in enumerate(complete_jpgs):
-        try:
-            output_filename = f"complete_{source}_{i+1}.jpg"
-            with open(output_filename, 'wb') as f:
-                f.write(jpg_data)
-            
-            # Verify
-            try:
-                with Image.open(output_filename) as img:
-                    img.verify()
-                print(f"Found complete image: {output_filename}")
-                success_count += 1
-            except:
-                os.remove(output_filename)
-                print(f"Rejected invalid complete image from {source}")
-                
-        except Exception as e:
-            print(f"Error saving complete image {i+1}: {e}")
-    
-    if success_count == 0:
-        print("No valid images found")
-    
+
     return success_count
+    
 
 def main():
     parser = argparse.ArgumentParser(description='Extract hidden jpg from two files')
